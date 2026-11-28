@@ -188,9 +188,9 @@ test('legacy stdio negotiates and lists the existing tools', { timeout: 2500 }, 
 test('legacy stdio performs a normal registry search over the mock', { timeout: 2500 }, async (t) => {
   const s = await start(t);
   await initializeLegacy(s);
-  const found = result(await s.rpc('tools/call', { name: 'registry_search_servers', arguments: { query: 'test.example' } }));
+  const found = result(await s.rpc('tools/call', { name: 'registry_search_servers', arguments: { query: 'test.example' }, _meta: { progressToken: 'search-1' } }));
   assert.equal(found.structuredContent.count, 1);
-  assert.notEqual(found.resultType, 'task');
+  assert.equal(Object.hasOwn(found, 'resultType'), false);
   assert.equal(s.requests[0]?.searchParams.get('search'), 'test.example');
 });
 

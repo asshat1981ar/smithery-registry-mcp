@@ -30,7 +30,13 @@ export async function handleMessage(client: RegistryClient, msg: unknown, tasks?
   const isNotification = req.id === undefined;
   const id = req.id ?? null;
   const meta = req.params?._meta as Record<string, unknown> | undefined;
-  const modern = !!tasks && (req.method === "server/discover" || req.method.startsWith("tasks/") || meta !== undefined);
+  // Legacy clients also send _meta, including progressToken and tracing fields.
+  // Either reserved modern field signals intent so incomplete metadata still fails validation.
+  const modernMetadata = !!meta && typeof meta === "object" && (
+    Object.hasOwn(meta, "io.modelcontextprotocol/protocolVersion")
+    || Object.hasOwn(meta, "io.modelcontextprotocol/clientCapabilities")
+  );
+  const modern = !!tasks && (req.method === "server/discover" || req.method.startsWith("tasks/") || modernMetadata);
   const reply = (result: unknown): JsonRpcResponse | null => (isNotification ? null : {
     jsonrpc: "2.0", id, result: modern ? { ...(result as object), resultType: "complete" } : result,
   });

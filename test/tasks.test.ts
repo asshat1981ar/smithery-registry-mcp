@@ -7,6 +7,19 @@ import { handleMessage } from "../src/jsonrpc.js";
 const since = "2026-11-01T00:00:00Z";
 const client = new RegistryClient("https://registry.test", async () => new Response(JSON.stringify({ servers: [] })));
 
+test("legacy request metadata preserves legacy response shape", async () => {
+  const store = new SnapshotTasks();
+  for (const metadata of [{ progressToken: "legacy-progress" }, { "example.com/trace": "trace-1" }]) {
+    const message = { jsonrpc: "2.0", id: 1, method: "tools/call", params: {
+      name: "registry_search_servers", arguments: {}, _meta: metadata,
+    } };
+    const baseline = await handleMessage(client, message);
+    assert.ok(baseline && "result" in baseline);
+    assert.deepEqual(await handleMessage(client, message, store), baseline);
+  }
+  store.close();
+});
+
 test("task expiry removes the handle and prevents scheduled work", async () => {
   let now = Date.parse(since);
   let calls = 0;
