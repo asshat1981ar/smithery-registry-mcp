@@ -44,11 +44,18 @@ crawl before another page starts. Closing stdin cancels process-local work.
 This pilot's modern discovery and Tasks handlers are available through stdio.
 Worker task persistence and routing need a separate implementation.
 
+The automated interoperability test uses `@modelcontextprotocol/client` 2.4.0
+and `@modelcontextprotocol/ext-tasks` 0.2.3 against the actual stdio process and
+a loopback registry fixture. It pins modern discovery, completes a snapshot,
+and cancels active work. The extension's raw request coordinator keeps task
+results out of the base SDK's core-only decoder. These packages are development
+dependencies. Claude app integration remains unverified.
+
 ## Develop
 
 ```bash
 npm install
-npm test          # 14 offline tests against a mocked registry
+npm test          # 35 checks, including stdio wire and official SDK integration
 npm run test:live # adds a check against the real registry
 ```
 

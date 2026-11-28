@@ -17,7 +17,7 @@ interface Task {
   lastUpdatedAt: string;
   ttlMs: number;
   pollIntervalMs: number;
-  result?: ToolResult;
+  result?: ToolResult & { resultType: "complete" };
 }
 
 export class SnapshotTasks {
@@ -100,10 +100,10 @@ export class SnapshotTasks {
       if (task.status !== "working") return;
       const byCategory = (category: string) => [...names].filter(([, value]) => value === category).map(([name]) => name).sort();
       const data = { pagesFetched, added: byCategory("added"), changed: byCategory("changed"), deprecated: byCategory("deprecated") };
-      task.result = { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data };
+      task.result = { resultType: "complete", content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data };
     } catch (error) {
       if (task.status !== "working") return;
-      task.result = { content: [{ type: "text", text: error instanceof Error ? error.message : "Snapshot failed" }], isError: true };
+      task.result = { resultType: "complete", content: [{ type: "text", text: error instanceof Error ? error.message : "Snapshot failed" }], isError: true };
     }
     task.status = "completed";
     task.lastUpdatedAt = new Date(this.now()).toISOString();

@@ -197,8 +197,12 @@ test('legacy stdio performs a normal registry search over the mock', { timeout: 
 test('pilot advertises Tasks through modern discovery', { timeout: 2500 }, async (t) => {
   const s = await start(t);
   const discovery = result(await s.modern('server/discover', {}, false));
+  assert.deepEqual(discovery.supportedVersions, [version]);
   assert.ok(Object.hasOwn(discovery.capabilities.extensions, extension));
-  assert.ok(result(await s.modern('tools/list')).tools.some((item) => item.name === snapshot.name));
+  const listing = result(await s.modern('tools/list'));
+  assert.ok(listing.tools.some((item) => item.name === snapshot.name));
+  assert.equal(listing.ttlMs, 3_600_000);
+  assert.equal(listing.cacheScope, 'public');
 });
 
 test('pilot requires capability on each snapshot and task request', { timeout: 3000 }, async (t) => {
@@ -237,6 +241,7 @@ test('pilot registers the handle before reply and completes two cursor pages', {
   s.unblock();
   const finished = await terminal(s, taskId);
   assert.equal(finished.status, 'completed');
+  assert.equal(finished.result.resultType, 'complete');
   assert.ok(Array.isArray(finished.result.content));
   assert.notEqual(finished.result.isError, true);
   const data = finished.result.structuredContent;
@@ -295,6 +300,7 @@ test('pilot returns an upstream tool error as a completed result', { timeout: 35
   const finished = await terminal(s, taskId);
   assert.equal(finished.status, 'completed');
   assert.equal(finished.result.isError, true);
+  assert.equal(finished.result.resultType, 'complete');
   assert.equal(finished.error, undefined);
 });
 

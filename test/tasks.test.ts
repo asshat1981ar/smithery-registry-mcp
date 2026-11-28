@@ -67,6 +67,7 @@ test("modern discovery is enabled only with the stdio task store", async () => {
   assert.ok(disabled && "error" in disabled && disabled.error.code === -32601);
   const enabled = await handleMessage(client, message, new SnapshotTasks());
   assert.ok(enabled && "result" in enabled);
+  assert.deepEqual((enabled.result as { supportedVersions: string[] }).supportedVersions, ["2026-07-28"]);
 });
 
 test("unsupported modern protocol returns the version negotiation error", async () => {

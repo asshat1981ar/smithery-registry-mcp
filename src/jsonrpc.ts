@@ -89,7 +89,7 @@ export async function handleMessage(client: RegistryClient, msg: unknown, tasks?
   switch (req.method) {
     case "server/discover":
       if (!tasks) return isNotification ? null : err(id, -32601, "Modern discovery is available on the stdio pilot");
-      return reply({ capabilities: { tools: {}, extensions: { [TASKS_EXTENSION]: {} } }, instructions: INSTRUCTIONS });
+      return reply({ supportedVersions: ["2026-07-28"], capabilities: { tools: {}, extensions: { [TASKS_EXTENSION]: {} } }, instructions: INSTRUCTIONS });
     case "initialize": {
       const asked = String(req.params?.protocolVersion ?? "");
       const protocolVersion = SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0];
@@ -101,7 +101,9 @@ export async function handleMessage(client: RegistryClient, msg: unknown, tasks?
     case "ping":
       return reply({});
     case "tools/list":
-      return reply({ tools: tasks ? [...TOOLS, SNAPSHOT_TOOL] : TOOLS });
+      return reply({ tools: tasks ? [...TOOLS, SNAPSHOT_TOOL] : TOOLS,
+        ...(modern ? { ttlMs: 3_600_000, cacheScope: "public" } : {}),
+      });
     case "tools/call": {
       const name = req.params?.name;
       if (typeof name !== "string") return isNotification ? null : err(id, -32602, "params.name is required");
