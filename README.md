@@ -51,6 +51,9 @@ and cancels active work. The extension's raw request coordinator keeps task
 results out of the base SDK's core-only decoder. These packages are development
 dependencies. Claude app integration remains unverified.
 
+For a pinned local connection and bounded live trial, see
+[Claude client verification](docs/CLAUDE-CLIENT-VERIFICATION.md).
+
 ## Develop
 
 ```bash
