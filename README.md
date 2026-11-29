@@ -22,11 +22,43 @@ It runs two ways from the same code:
 
 All eight tools are read-only.
 
+## Stdio Tasks pilot
+
+The stdio process also advertises `registry_snapshot`. Modern clients use
+`server/discover` and include protocol version `2026-07-28` plus the
+`io.modelcontextprotocol/tasks` extension in each request's client capabilities.
+The fields belong in `params._meta`. A snapshot takes one `since` timestamp
+with a timezone and returns a task handle. Poll `tasks/get` for the final result.
+
+The result contains `pagesFetched` and sorted `added`, `changed`, and
+`deprecated` names. Deprecation takes precedence. Records updated after the
+cutoff are classified using their published and updated timestamps.
+
+Tasks live in memory for one hour and expire with the process. The store holds
+at most 32 tasks, including retained terminal results. Each crawl stops after
+120 seconds, 1,000 pages, 20,000 names, or 8 million accumulated response
+characters. Each registry response is capped at one million streamed bytes.
+Registry fetches time out after 15 seconds. Cancellation stops the
+crawl before another page starts. Closing stdin cancels process-local work.
+
+This pilot's modern discovery and Tasks handlers are available through stdio.
+Worker task persistence and routing need a separate implementation.
+
+The automated interoperability test uses `@modelcontextprotocol/client` 2.4.0
+and `@modelcontextprotocol/ext-tasks` 0.2.3 against the actual stdio process and
+a loopback registry fixture. It pins modern discovery, completes a snapshot,
+and cancels active work. The extension's raw request coordinator keeps task
+results out of the base SDK's core-only decoder. These packages are development
+dependencies. Claude app integration remains unverified.
+
+For a pinned local connection and bounded live trial, see
+[Claude client verification](docs/CLAUDE-CLIENT-VERIFICATION.md).
+
 ## Develop
 
 ```bash
 npm install
-npm test          # 14 offline tests against a mocked registry
+npm test          # 35 checks, including stdio wire and official SDK integration
 npm run test:live # adds a check against the real registry
 ```
 

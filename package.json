@@ -4,17 +4,23 @@
   "description": "MCP server that searches the official MCP Registry (registry.modelcontextprotocol.io). Replaces the Smithery-backed v1, since Smithery's API shut down on 2026-10-31.",
   "type": "module",
   "license": "MIT",
-  "bin": { "smithery-registry-mcp": "dist/stdio.js" },
+  "bin": {
+    "smithery-registry-mcp": "dist/stdio.js"
+  },
   "main": "dist/worker.js",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
-    "test": "npm run build && node --test dist-test/test/*.test.js",
-    "test:live": "npm run build && LIVE=1 node --test dist-test/test/*.test.js",
+    "test": "npm run build && node --test dist-test/test/*.test.js test/stdio-acceptance.test.mjs test/sdk-client.test.mjs",
+    "test:live": "npm run build && LIVE=1 node --test dist-test/test/*.test.js test/stdio-acceptance.test.mjs test/sdk-client.test.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
-    "@types/node": "22.19.1"
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/ext-tasks": "0.2.3",
+    "@types/node": "22.19.1",
+    "typescript": "5.9.3"
   }
 }

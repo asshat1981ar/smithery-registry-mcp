@@ -3,8 +3,10 @@
 import { createInterface } from "node:readline";
 import { DEFAULT_REGISTRY, RegistryClient } from "./registry.js";
 import { handlePayload } from "./jsonrpc.js";
+import { SnapshotTasks } from "./tasks.js";
 
 const client = new RegistryClient(process.env.REGISTRY_BASE_URL || DEFAULT_REGISTRY);
+const tasks = new SnapshotTasks();
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
 let pending = 0;
 let closed = false;
@@ -20,7 +22,7 @@ rl.on("line", async (line) => {
       process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }) + "\n");
       return;
     }
-    const out = await handlePayload(client, msg);
+    const out = await handlePayload(client, msg, tasks);
     if (out !== null) process.stdout.write(JSON.stringify(out) + "\n");
   } catch (e) {
     console.error("smithery-registry-mcp:", (e as Error).message);
@@ -30,6 +32,7 @@ rl.on("line", async (line) => {
   }
 });
 rl.on("close", () => {
+  tasks.close();
   closed = true;
   if (pending === 0) process.exit(0);
 });

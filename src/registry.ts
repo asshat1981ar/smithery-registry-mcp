@@ -74,11 +74,41 @@ export class RegistryClient {
 
   private async get<T>(path: string): Promise<T> {
     const res = await this.fetchImpl(this.base + path, {
+      signal: AbortSignal.timeout(15_000),
       headers: { accept: "application/json", "user-agent": "smithery-registry-mcp/2.0" },
     });
     if (res.status === 404) throw new RegistryError("Not found in the MCP Registry", 404);
     if (!res.ok) throw new RegistryError(`MCP Registry returned HTTP ${res.status}`, res.status);
-    return (await res.json()) as T;
+    const limit = 1_000_000;
+    if (Number(res.headers.get("content-length")) > limit) {
+      await res.body?.cancel();
+      throw new RegistryError("Registry response exceeds byte limit");
+    }
+    const reader = res.body?.getReader();
+    if (!reader) throw new RegistryError("Registry response has no body");
+    const chunks: Uint8Array[] = [];
+    let bytes = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > limit) {
+          await reader.cancel();
+          throw new RegistryError("Registry response exceeds byte limit");
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const body = new Uint8Array(bytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      body.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return JSON.parse(new TextDecoder().decode(body)) as T;
   }
 
   /** Search latest versions. `query` matches server names; empty lists everything. */
